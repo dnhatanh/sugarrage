@@ -72,6 +72,7 @@ input[type=checkbox],input[type=radio]{width:auto;margin:0 8px 0 0;accent-color:
 .row.total{font-size:21px;font-weight:700;color:var(--maroon);border-top:2px solid var(--maroon);padding-top:10px}
 .issue{color:#b01212;font-weight:600;font-size:13px}
 .form{display:grid;gap:12px}
+.demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;border-top:1px dashed #6b2a1633;padding-top:12px}.demo small{width:100%;text-align:center}
 .narrow{max-width:420px;margin:24px auto}
 .error{background:#ffe3e3;color:#8c0f0f;border-radius:10px;padding:10px 14px}
 .status{display:inline-block;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:700;background:var(--yellow);color:var(--maroon)}

@@ -1,4 +1,4 @@
-// Vẽ hình cookie và trang trí (SVG tự tạo, không dùng ảnh của ai).
+// Draws the cookie and decoration SVGs (original artwork).
 import { writeFileSync } from 'node:fs';
 const out = new URL('../public/img/', import.meta.url);
 let seed = 1;
@@ -79,14 +79,14 @@ Object.entries(list).forEach(([name, [[base, edge], top]], i) => {
   writeFileSync(new URL(`${name}.svg`, out), cookie(base, edge, top));
 });
 
-// Nơ ruy băng
+// Ribbon bow
 writeFileSync(new URL('bow.svg', out), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150">
 <defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a3243f"/><stop offset=".5" stop-color="#6e1028"/><stop offset="1" stop-color="#8f1b36"/></linearGradient></defs>
 <g fill="url(#r)"><path d="M112 52C80 70 62 108 34 138l22-6 6 16c22-30 44-62 62-82z"/><path d="M128 52c32 18 50 56 78 86l-22-6-6 16c-22-30-44-62-62-82z"/>
 <path d="M116 46C90 10 34-2 20 26s14 52 96 30z"/><path d="M124 46c26-36 82-48 96-20s-14 52-96 30z"/><rect x="103" y="36" width="34" height="30" rx="11"/></g>
 <g stroke="#4a0718" stroke-width="2" fill="none" opacity=".55"><path d="M104 48C78 40 52 30 36 36M136 48c26-8 52-18 68-12M110 40q10 12 0 24M130 40q-10 12 0 24"/></g></svg>`);
 
-// Đĩa lót ren
+// Lace doily plate
 const lace = Array.from({ length: 30 }, (_, i) => {
   const a = (i / 30) * Math.PI * 2, x = 200 + Math.cos(a) * 180, y = 200 + Math.sin(a) * 180;
   return `<circle cx="${f(x)}" cy="${f(y)}" r="20"/>`;

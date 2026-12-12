@@ -1,28 +1,30 @@
+import { createBackend } from './mock-api.js';
 export const state = { user: null, categories: [], next: null };
-export const STATUS = { pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', shipping: 'Đang giao', delivered: 'Đã giao', cancelled: 'Đã huỷ' };
-export const PAY = { cod: 'Thanh toán khi nhận hàng', bank: 'Chuyển khoản' };
+export const STATUS = { pending: 'Pending', confirmed: 'Confirmed', shipping: 'Shipping', delivered: 'Delivered', cancelled: 'Cancelled' };
+export const PAY = { cod: 'Cash on delivery', bank: 'Bank transfer' };
 
-export async function api(action, data) {
-  let res;
-  try {
-    res = await fetch('/api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, data }) });
-  } catch { throw new Error('Mất kết nối, thử lại nhé.'); }
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(body.error || 'Có lỗi xảy ra.'), { status: res.status });
-  return body.data;
+const storage = {
+  getItem: (k) => localStorage.getItem(k),
+  setItem: (k, v) => localStorage.setItem(k, v),
+};
+export const api = createBackend(storage);
+export function resetDemo() {
+  try { localStorage.removeItem('sr_demo_v1'); localStorage.removeItem('sr_cart'); } catch { /* nothing saved */ }
+  history.replaceState(null, '', '#/'); // no hashchange, so nothing re-saves the old data
+  location.reload();
 }
 
-// html`` tự escape mọi giá trị; chỉ kết quả của html`` hoặc raw() được giữ nguyên.
+// html`` escapes every value; only html`` and raw() results are kept as markup.
 class Safe { constructor(s) { this.s = s; } toString() { return this.s; } }
 export const raw = (s) => new Safe(s);
 const esc = (v) => Array.isArray(v) ? v.map(esc).join('') : v instanceof Safe ? v.s
   : String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const html = (strings, ...values) => new Safe(strings.reduce((out, s, i) => out + s + (i < values.length ? esc(values[i]) : ''), ''));
 
-// server tính bằng cent để không bị sai số thập phân
+// amounts are kept in cents to avoid rounding errors
 export const money = (cents) => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 export const toCents = (dollars) => dollars === '' || dollars == null ? '' : Math.round(Number(dollars) * 100);
-export const when = (iso) => new Date(iso).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+export const when = (iso) => new Date(iso).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
 
 let toastTimer;
 export function toast(message) {
@@ -33,16 +35,16 @@ export function toast(message) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
-// Giỏ hàng lưu ở trình duyệt; giá và tồn kho luôn do server tính lại.
+// The cart only stores ids and quantities; prices and stock are always re-checked.
 let memory = { items: [], key: null };
 const load = () => {
   try {
     const d = JSON.parse(localStorage.getItem('sr_cart'));
     if (Array.isArray(d?.items)) memory = { key: d.key, items: d.items.filter((i) => Number.isInteger(i.id) && i.qty >= 1 && i.qty <= 50) };
-  } catch { /* trình duyệt chặn localStorage */ }
+  } catch { /* storage is blocked */ }
   return memory;
 };
-const save = (d) => { memory = d; try { localStorage.setItem('sr_cart', JSON.stringify(d)); } catch { /* bỏ qua */ } };
+const save = (d) => { memory = d; try { localStorage.setItem('sr_cart', JSON.stringify(d)); } catch { /* ignore */ } };
 
 export const cart = {
   items: () => load().items,
