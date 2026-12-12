@@ -1,0 +1,11 @@
+{
+  "name": "sugarrage",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "dev": "node scripts/dev-server.js",
+    "test": "bash scripts/test.sh"
+  }
+}
