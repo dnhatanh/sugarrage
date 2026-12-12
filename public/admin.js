@@ -1,4 +1,4 @@
-import { api, html, raw, money, when, toast, state, STATUS, PAY } from './lib.js';
+import { api, html, raw, money, toCents, when, toast, state, STATUS, PAY } from './lib.js';
 
 const NEXT = { pending: ['confirmed', 'cancelled'], confirmed: ['shipping', 'cancelled'], shipping: ['delivered', 'cancelled'] };
 const ACTION = { confirmed: 'Xác nhận', shipping: 'Giao hàng', delivered: 'Đã giao xong', cancelled: 'Huỷ đơn' };
@@ -55,7 +55,7 @@ const editor = (p) => html`<form class="panel form" data-admin="save"><h3>${p.id
   <label>Đường dẫn (slug, không dấu)<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" value="${p.slug || ''}"></label>
   <label>Mô tả<textarea name="description" maxlength="400" rows="2">${p.description || ''}</textarea></label>
   <label>Danh mục<select name="category_id">${state.categories.map((c) => opt(c.id, c.name, p.category_id))}</select></label>
-  <label>Giá (₫)<input name="price" type="number" required min="1000" step="1000" value="${p.price ?? ''}"></label>
+  <label>Giá ($)<input name="price" type="number" required min="0.5" max="10000" step="0.01" value="${p.price ? (p.price / 100).toFixed(2) : ''}"></label>
   <label>Tồn kho<input name="stock" type="number" required min="0" step="1" value="${p.stock ?? 0}"></label>
   <label>Ảnh (/img/... hoặc https://)<input name="image" required list="imgs" value="${p.image || IMAGES[0]}"></label>
   <datalist id="imgs">${IMAGES.map((i) => html`<option value="${i}"></option>`)}</datalist>
@@ -119,7 +119,7 @@ document.addEventListener('submit', async (e) => {
   const button = form.querySelector('button');
   button.disabled = true; error.hidden = true;
   try {
-    await api('admin.saveProduct', { ...data, featured: !!data.featured, active: !!data.active });
+    await api('admin.saveProduct', { ...data, price: toCents(data.price), featured: !!data.featured, active: !!data.active });
     toast('Đã lưu.'); await rerender();
   } catch (err) { error.textContent = err.message; error.hidden = false; button.disabled = false; }
 });

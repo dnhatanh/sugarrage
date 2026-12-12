@@ -1,4 +1,5 @@
 -- Sugar Rage: chạy toàn bộ file này trong Supabase > SQL Editor (chạy lại được, không mất dữ liệu).
+-- Tiền lưu bằng cent USD (350 = $3.50).
 -- Mọi nghiệp vụ nằm trong các hàm sr_*(jsonb). Chỉ server (secret key) được gọi.
 
 create table if not exists sr_users (
@@ -23,7 +24,7 @@ create table if not exists sr_products (
   name text not null,
   description text not null default '',
   category_id int not null references sr_categories(id),
-  price int not null check (price between 1000 and 10000000),
+  price int not null check (price between 50 and 1000000),
   stock int not null default 0 check (stock >= 0),
   image text not null default '/img/classic.svg',
   featured boolean not null default false,
@@ -91,9 +92,9 @@ create or replace function sr_product_json(x sr_products) returns jsonb language
 create or replace function sr_page(p jsonb, def int) returns table(page int, per int) language sql as $$
   select greatest(coalesce((p->>'page')::int, 1), 1), least(greatest(coalesce((p->>'per_page')::int, def), 1), 50) $$;
 
--- phí ship 30.000đ, miễn phí từ 300.000đ
+-- phí ship $2.00, miễn phí từ $25.00
 create or replace function sr_shipping(subtotal int) returns int language sql immutable as $$
-  select case when subtotal = 0 or subtotal >= 300000 then 0 else 30000 end $$;
+  select case when subtotal = 0 or subtotal >= 2500 then 0 else 200 end $$;
 
 -- ---------- tài khoản ----------
 create or replace function sr_register(p jsonb) returns jsonb language plpgsql as $$
@@ -425,18 +426,18 @@ on conflict (slug) do nothing;
 insert into sr_products(slug, name, description, category_id, price, stock, image, featured)
 select v.slug, v.name, v.d, c.id, v.price, v.stock, '/img/' || v.slug || '.svg', v.feat
 from (values
-  ('classic','Choco Chip Cổ Điển','Bơ nâu, đường muscovado và chip chocolate đậm','classic',35000,40,true),
-  ('sea-salt','Bơ Nâu Muối Biển','Rìa giòn, ruột dẻo, rắc một nhúm muối biển','classic',38000,25,false),
-  ('oatmeal','Yến Mạch Nho Khô','Yến mạch nướng thơm quế và nho khô mọng','classic',35000,18,false),
-  ('double-choco','Double Chocolate','Cốt cacao đậm với hai loại chip chocolate','chocolate',42000,30,true),
-  ('white-choco','Đêm Tuyết','Cốt chocolate đen điểm chip chocolate trắng','chocolate',42000,22,false),
-  ('choco-hazelnut','Chocolate Hạt Phỉ','Hạt phỉ rang giòn trên nền chocolate sữa','chocolate',48000,4,false),
-  ('biscoff','Biscoff Bơ Đậu Phộng','Nhân Biscoff, sốt bơ đậu phộng phủ trên mặt','stuffed',55000,20,true),
-  ('red-velvet','Red Velvet Cream Cheese','Vỏ red velvet mềm, nhân phô mai kem','stuffed',52000,15,true),
-  ('matcha','Matcha Nhân Trắng','Matcha thơm, nhân chocolate trắng tan chảy','stuffed',52000,0,false),
-  ('strawberry','Dâu Kem Phô Mai','Kem phô mai cuộn xoáy và dâu sấy','special',55000,12,true),
-  ('confetti','Tiệc Sinh Nhật','Cốm đường bảy màu và vani ngọt ngào','special',40000,35,false),
-  ('rage-box','Rage Mega Cookie','Chiếc cookie khổng lồ đủ topping cho cả nhóm','special',129000,8,false)
+  ('classic','Choco Chip Cổ Điển','Bơ nâu, đường muscovado và chip chocolate đậm','classic',350,40,true),
+  ('sea-salt','Bơ Nâu Muối Biển','Rìa giòn, ruột dẻo, rắc một nhúm muối biển','classic',375,25,false),
+  ('oatmeal','Yến Mạch Nho Khô','Yến mạch nướng thơm quế và nho khô mọng','classic',350,18,false),
+  ('double-choco','Double Chocolate','Cốt cacao đậm với hai loại chip chocolate','chocolate',425,30,true),
+  ('white-choco','Đêm Tuyết','Cốt chocolate đen điểm chip chocolate trắng','chocolate',425,22,false),
+  ('choco-hazelnut','Chocolate Hạt Phỉ','Hạt phỉ rang giòn trên nền chocolate sữa','chocolate',475,4,false),
+  ('biscoff','Biscoff Bơ Đậu Phộng','Nhân Biscoff, sốt bơ đậu phộng phủ trên mặt','stuffed',550,20,true),
+  ('red-velvet','Red Velvet Cream Cheese','Vỏ red velvet mềm, nhân phô mai kem','stuffed',525,15,true),
+  ('matcha','Matcha Nhân Trắng','Matcha thơm, nhân chocolate trắng tan chảy','stuffed',525,0,false),
+  ('strawberry','Dâu Kem Phô Mai','Kem phô mai cuộn xoáy và dâu sấy','special',550,12,true),
+  ('confetti','Tiệc Sinh Nhật','Cốm đường bảy màu và vani ngọt ngào','special',400,35,false),
+  ('rage-box','Rage Mega Cookie','Chiếc cookie khổng lồ đủ topping cho cả nhóm','special',1295,8,false)
 ) as v(slug, name, d, cat, price, stock, feat)
 join sr_categories c on c.slug = v.cat
 on conflict (slug) do nothing;

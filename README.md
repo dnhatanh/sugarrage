@@ -4,7 +4,7 @@ Web bán cookie: giao diện HTML/CSS/JS thuần, API là một Vercel Function,
 
 ## Chức năng
 - Danh sách sản phẩm: tìm kiếm, lọc theo danh mục và khoảng giá, sắp xếp, phân trang
-- Giỏ hàng, checkout (COD / chuyển khoản), server tự tính tổng tiền và phí ship (30.000₫, miễn phí từ 300.000₫)
+- Giỏ hàng, checkout (COD / chuyển khoản), server tự tính tổng tiền và phí ship bằng USD ($2.00, miễn phí từ $25.00)
 - Tồn kho: trừ khi đặt, hoàn lại khi huỷ, không bán vượt số lượng
 - Trạng thái đơn: Chờ xác nhận → Đã xác nhận → Đang giao → Đã giao (hoặc Đã huỷ)
 - Lịch sử đơn hàng; khách huỷ được đơn đang chờ

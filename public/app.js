@@ -1,4 +1,4 @@
-import { api, html, raw, money, when, toast, cart, state, STATUS, PAY } from './lib.js';
+import { api, html, raw, money, toCents, when, toast, cart, state, STATUS, PAY } from './lib.js';
 import { adminView } from './admin.js';
 
 const view = document.querySelector('#view');
@@ -48,15 +48,15 @@ async function home() {
 
 async function shop(_, q) {
   const params = Object.fromEntries(q);
-  const data = await api('products', params);
+  const data = await api('products', { ...params, min: toCents(params.min), max: toCents(params.max) });
   const opt = (value, label, current) => html`<option value="${value}" ${raw(value === (current || '') ? 'selected' : '')}>${label}</option>`;
   return html`
     <h1>Cửa hàng</h1>
     <form class="filters" data-form="filters">
       <label class="wide">Tìm bánh<input name="q" value="${params.q || ''}" placeholder="vd: matcha"></label>
       <label>Danh mục<select name="category">${opt('', 'Tất cả', params.category)}${state.categories.map((c) => opt(c.slug, c.name, params.category))}</select></label>
-      <label>Giá từ<input name="min" type="number" min="0" step="1000" value="${params.min || ''}" placeholder="0"></label>
-      <label>Đến<input name="max" type="number" min="0" step="1000" value="${params.max || ''}" placeholder="200000"></label>
+      <label>Giá từ ($)<input name="min" type="number" min="0" step="0.01" value="${params.min || ''}" placeholder="0"></label>
+      <label>Đến ($)<input name="max" type="number" min="0" step="0.01" value="${params.max || ''}" placeholder="15"></label>
       <label>Sắp xếp<select name="sort">${opt('', 'Nổi bật', params.sort)}${opt('price_asc', 'Giá tăng dần', params.sort)}${opt('price_desc', 'Giá giảm dần', params.sort)}${opt('name', 'Tên A–Z', params.sort)}</select></label>
       <button class="btn maroon">Lọc</button>
     </form>
@@ -91,7 +91,7 @@ async function cartView() {
         <button data-act="qty" data-id="${l.id}" data-qty="${l.qty + 1}" aria-label="Tăng">+</button></span></div>
       <div><b>${money(l.line_total)}</b><br><button class="link" data-act="qty" data-id="${l.id}" data-qty="0">Xoá</button></div></div>`)}</div>
     <div class="panel">${summary(q)}
-      <p>${q.subtotal && q.shipping_fee ? `Mua thêm ${money(300000 - q.subtotal)} để được miễn phí giao hàng.` : ''}</p>
+      <p>${q.subtotal && q.shipping_fee ? `Mua thêm ${money(2500 - q.subtotal)} để được miễn phí giao hàng.` : ''}</p>
       ${q.ok ? html`<a class="btn" href="#/checkout">Thanh toán</a>` : html`<p class="issue">Sửa các dòng báo lỗi để thanh toán.</p>`}</div></div>`;
 }
 

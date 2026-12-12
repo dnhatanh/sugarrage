@@ -19,7 +19,9 @@ const esc = (v) => Array.isArray(v) ? v.map(esc).join('') : v instanceof Safe ? 
   : String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const html = (strings, ...values) => new Safe(strings.reduce((out, s, i) => out + s + (i < values.length ? esc(values[i]) : ''), ''));
 
-export const money = (n) => `${Number(n).toLocaleString('vi-VN')}₫`;
+// server tính bằng cent để không bị sai số thập phân
+export const money = (cents) => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+export const toCents = (dollars) => dollars === '' || dollars == null ? '' : Math.round(Number(dollars) * 100);
 export const when = (iso) => new Date(iso).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 
 let toastTimer;
