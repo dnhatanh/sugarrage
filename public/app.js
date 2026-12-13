@@ -146,7 +146,7 @@ async function shop(_, q) {
       <label class="wide">Search<input name="q" value="${params.q || ''}" placeholder="e.g. matcha"></label>
       <label>Category<select name="category">${opt('', 'All', params.category)}${state.categories.map((c) => opt(c.slug, c.name, params.category))}</select></label>
       <label>Min price ($)<input name="min" type="number" min="0" step="0.01" value="${params.min || ''}" placeholder="0"></label>
-      <label>Max price ($)<input name="max" type="number" min="0" step="0.01" value="${params.max || ''}" placeholder="15"></label>
+      <label>Max price ($)<input name="max" type="number" min="0" step="0.01" value="${params.max || ''}" placeholder="6"></label>
       <label>Sort by<select name="sort">${opt('', 'Featured', params.sort)}${opt('price_asc', 'Price: low to high', params.sort)}${opt('price_desc', 'Price: high to low', params.sort)}${opt('name', 'Name A–Z', params.sort)}</select></label>
       <button class="btn maroon">Filter</button>
     </form>
