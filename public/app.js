@@ -11,7 +11,7 @@ export function renderNav() {
   document.querySelector('#nav').innerHTML = html`
     <button class="menu-btn" data-act="menu" aria-expanded="false" aria-controls="drawer"><i></i><span>Menu</span></button>
     <a href="#/" class="logo" aria-label="Sugar Rage home">sugar rage</a>
-    <div class="nav-right"><a href="#/shop" class="btn maroon order-now">Order Now</a>
+    <div class="nav-right">${u?.role === 'admin' ? html`<a href="#/admin" class="btn maroon">Dashboard</a>` : html`<a href="#/shop" class="btn maroon order-now">Order Now</a>`}
       <a href="#/cart" class="cartlink">Cart${n ? html`<span class="badge">${n}</span>` : ''}</a></div>`;
   document.querySelector('#drawer-links').innerHTML = html`
     ${u ? html`<p>Hi, ${u.name}</p><button class="link" data-act="logout">Sign out</button>`
@@ -250,6 +250,7 @@ export async function render({ keepScroll = false } = {}) {
   const id = ++renderId;
   renderNav();
   toggleMenu(false);
+  document.body.classList.toggle('is-admin', name === 'admin' && state.user?.role === 'admin');
   try {
     const out = await (Object.hasOwn(routes, name) ? routes[name] : home)(arg, new URLSearchParams(query));
     if (id !== renderId) return; // the user already moved on
@@ -334,7 +335,8 @@ document.addEventListener('submit', async (e) => {
       cart.clear(); location.hash = `#/order/${o.code}`; toast('Order placed!');
     } else {
       state.user = await api(kind, data);
-      const next = state.next || '#/'; state.next = null;
+      // the owner lands on the dashboard
+      const next = state.next || (state.user.role === 'admin' ? '#/admin' : '#/'); state.next = null;
       if (location.hash === next) render(); else location.hash = next;
     }
   } catch (err) { error.textContent = err.message; error.hidden = false; button.disabled = false; }

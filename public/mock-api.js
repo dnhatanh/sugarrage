@@ -1,6 +1,7 @@
 // Fake backend for the demo: everything runs in the browser, nothing is sent to a server.
 // Money is stored in US cents.
-export const KEY = 'sr_demo_v3';
+export const KEY = 'sr_demo_v4';
+export const CHANNELS = { online: 'Online store', instagram: 'Instagram', facebook: 'Facebook', others: 'Others' };
 const CATEGORIES = [['classic', 'Classic'], ['chocolate', 'Chocolate'], ['frosted', 'Frosted'], ['special', 'Specials']]
   .map(([slug, name], i) => ({ id: i + 1, slug, name }));
 // slug, name, description, category, price (cents), stock, featured
@@ -29,28 +30,81 @@ export const shipping = (subtotal) => (subtotal === 0 || subtotal >= 2500 ? 0 : 
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
 const hash = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))), (b) => b.toString(16).padStart(2, '0')).join('');
 
+const DAY = 86400000;
+const startOfDay = (t) => new Date(t).setHours(0, 0, 0, 0);
+export const daysAgo = (iso, now = Date.now()) => Math.round((startOfDay(now) - startOfDay(iso)) / DAY);
+const FIRST = ['Emily', 'James', 'Sophia', 'Daniel', 'Olivia', 'Liam', 'Ava', 'Noah', 'Mia', 'Lucas', 'Chloe', 'Ethan', 'Grace', 'Henry', 'Lily', 'Owen', 'Zoe', 'Leo', 'Nora', 'Ryan', 'Ella', 'Adam', 'Ruby', 'Jack'];
+const LAST = ['Johnson', 'Carter', 'Nguyen', 'Willson', 'Smith', 'Brooks', 'Tran', 'Reed', 'Bennett', 'Hayes', 'Cooper', 'Price'];
+const STREETS = ['Sweet Street', 'River Road', 'Baker Lane', 'Maple Avenue', 'Cocoa Court', 'Vanilla Way'];
+
+// Invented shop history: the same numbers every time, laid out over the last 60 days.
 async function seed() {
+  let state = 20261230;
+  const rnd = () => { // mulberry32
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  const weighted = (pairs) => { let r = rnd() * pairs.reduce((n, [, w]) => n + w, 0); return pairs.find(([, w]) => (r -= w) < 0)?.[0] ?? pairs[0][0]; };
+  const now = Date.now();
+
   const products = PRODUCTS.map(([slug, name, description, category_id, price, stock, featured], i) =>
     ({ id: i + 1, slug, name, description, category_id, price, stock, featured, active: true, image: `/img/${slug}.webp` }));
-  const people = [['Admin', DEMO_ACCOUNTS[1], 'admin'], ['Jane Baker', DEMO_ACCOUNTS[0], 'user'], ['Mike Carter', { email: 'mike@sugarrage.demo', password: 'user1234' }, 'user']];
-  const users = [];
-  for (const [name, account, role] of people) users.push({ id: users.length + 1, name, email: account.email, role, password: await hash(account.password) });
 
-  const statuses = ['delivered', 'delivered', 'cancelled', 'delivered', 'delivered', 'delivered', 'shipping', 'delivered', 'confirmed', 'pending', 'pending'];
-  const orders = statuses.map((status, i) => {
-    const user = users[i % 5 === 3 ? 2 : 1];
-    const items = [products[i % products.length], products[(i + 5) % products.length]].map((p, j) => ({ product_id: p.id, name: p.name, image: p.image, price: p.price, qty: 1 + ((i + j) % 3) }));
-    items.forEach((l) => (l.line_total = l.price * l.qty));
-    const subtotal = items.reduce((n, l) => n + l.line_total, 0);
-    const at = Date.now() - (statuses.length - i) * 86400000;
-    return {
-      code: `SR${1001 + i}`, user_id: user.id, email: user.email, status, customer_name: user.name, phone: '555 010 2030',
-      address: '12 Sweet Street, Springfield', note: '', payment_method: i % 3 ? 'cod' : 'bank', items, subtotal,
-      shipping_fee: shipping(subtotal), total: subtotal + shipping(subtotal), created_at: new Date(at).toISOString(),
-      events: PATH[status].map((s, k) => ({ status: s, at: new Date(at + k * 3600000).toISOString() })),
-    };
-  });
-  return { users, products, orders, session: null };
+  const users = [];
+  const fake = await hash('user1234');
+  const addUser = (name, email, role, password, joined) => users.push({ id: users.length + 1, name, email, role, password, joined_at: new Date(joined).toISOString(), seed: true });
+  addUser('Alisa Joy', DEMO_ACCOUNTS[1].email, 'admin', await hash(DEMO_ACCOUNTS[1].password), now - 400 * DAY);
+  addUser('Jane Baker', DEMO_ACCOUNTS[0].email, 'user', fake, now - 200 * DAY);
+  addUser('Mike Carter', 'mike@sugarrage.demo', 'user', fake, now - 180 * DAY);
+  for (let i = 0; i < 90; i++) {
+    const first = FIRST[i % FIRST.length], last = LAST[(i * 5 + Math.floor(i / FIRST.length)) % LAST.length];
+    addUser(`${first} ${last}`, `${first}.${last}${i}@example.com`.toLowerCase(), 'user', fake, now - Math.floor(rnd() * 150) * DAY);
+  }
+
+  const popularity = [9, 5, 10, 6, 4, 3, 7, 8, 7, 6, 5];
+  const orders = [], visits = [];
+  for (let ago = 59; ago >= 0; ago--) {
+    const day = startOfDay(now - ago * DAY);
+    const weekend = [0, 6].includes(new Date(day).getDay());
+    const count = Math.round((4 + (59 - ago) * 0.14) * (weekend ? 1.3 : 1) + rnd() * 1.5);
+    visits[ago] = Math.round(count * (27 + ago * 0.12 + rnd() * 3)); // conversion slowly improves
+    const span = ago ? DAY * 0.6 : Math.max(now - day, 60000);
+    const times = Array.from({ length: count }, () => (ago ? day + DAY * 0.3 : day) + Math.floor(rnd() * span)).sort((a, b) => a - b);
+    times.forEach((at) => {
+      const user = rnd() < 0.024 ? users[1] : users[2 + Math.floor(rnd() * (users.length - 2))];
+      const chosen = new Set();
+      const lines = 1 + Math.floor(rnd() * 3);
+      while (chosen.size < lines) chosen.add(weighted(products.map((p, i) => [p, popularity[i]])));
+      const items = [...chosen].map((p) => { const qty = pick([1, 2, 4, 4, 6, 6, 12]); return { product_id: p.id, name: p.name, image: p.image, price: p.price, qty, line_total: p.price * qty }; });
+      const subtotal = items.reduce((n, l) => n + l.line_total, 0);
+      const status = ago === 0 ? weighted([['pending', 6], ['confirmed', 4]])
+        : ago === 1 ? weighted([['pending', 1], ['confirmed', 3], ['shipping', 5], ['cancelled', 0.5]])
+        : ago === 2 ? weighted([['shipping', 3], ['delivered', 6], ['cancelled', 0.5]])
+        : weighted([['delivered', 19], ['cancelled', 1]]);
+      orders.push({
+        code: `SR${1001 + orders.length}`, user_id: user.id, email: user.email, status, customer_name: user.name,
+        phone: `555 01${String(user.id).padStart(2, '0')} ${1000 + user.id * 7}`, address: `${10 + user.id} ${STREETS[user.id % STREETS.length]}, Springfield`,
+        note: '', payment_method: rnd() < 0.65 ? 'cod' : 'bank', channel: weighted([['online', 48], ['instagram', 27], ['facebook', 18], ['others', 7]]),
+        items, subtotal, shipping_fee: shipping(subtotal), total: subtotal + shipping(subtotal), created_at: new Date(at).toISOString(), seed: true,
+        events: PATH[status].map((s, k) => ({ status: s, at: new Date(Math.min(at + k * 3600000, now)).toISOString() })),
+      });
+    });
+  }
+  return { users, products, orders, visits, anchor: now, session: null };
+}
+
+// keep the invented history recent when the demo is opened again days later
+function refresh(db) {
+  const shift = Math.floor((Date.now() - db.anchor) / DAY) * DAY;
+  if (shift < DAY) return db;
+  const move = (iso) => new Date(Date.parse(iso) + shift).toISOString();
+  for (const u of db.users) if (u.seed) u.joined_at = move(u.joined_at);
+  for (const o of db.orders) if (o.seed) { o.created_at = move(o.created_at); o.events.forEach((e) => (e.at = move(e.at))); }
+  db.anchor += shift;
+  return db;
 }
 
 export function createBackend(storage) {
@@ -59,7 +113,7 @@ export function createBackend(storage) {
   async function load() {
     try {
       const saved = JSON.parse(storage.getItem(KEY));
-      if (saved?.products && saved.users && saved.orders) return saved;
+      if (saved?.products && saved.users && saved.orders && saved.visits) return refresh(saved);
     } catch { /* fall back to memory */ }
     return memory || (memory = await seed());
   }
@@ -113,8 +167,40 @@ export function createBackend(storage) {
   const searchOrders = (db, d, userId) => {
     const q = String(d.q || '').trim().toLowerCase();
     return paginate(db.orders.filter((o) => (userId == null || o.user_id === userId) && (!d.status || o.status === d.status)
-      && (!q || `${o.code} ${o.customer_name} ${o.phone}`.toLowerCase().includes(q))).reverse(), d, 8);
+      && (!q || `${o.code} ${o.customer_name} ${o.phone} ${o.email}`.toLowerCase().includes(q))).reverse(), d, 8);
   };
+  function stats(db, days) {
+    const now = Date.now();
+    const sold = db.orders.filter((o) => o.status !== 'cancelled').map((o) => ({ ...o, ago: daysAgo(o.created_at, now) }));
+    const current = sold.filter((o) => o.ago < days), previous = sold.filter((o) => o.ago >= days && o.ago < days * 2);
+    const total = (list) => list.reduce((n, o) => n + o.total, 0);
+    const visits = (from) => db.visits.slice(from, from + days).reduce((n, v) => n + v, 0);
+    const measure = (list, from) => ({ sales: total(list), orders: list.length, customers: new Set(list.map((o) => o.user_id)).size, conversion: visits(from) ? (list.length / visits(from)) * 100 : 0 });
+    const series = Array.from({ length: days }, (_, i) => {
+      const ago = days - 1 - i;
+      return { date: new Date(now - ago * DAY).toISOString(), current: total(current.filter((o) => o.ago === ago)), previous: total(previous.filter((o) => o.ago === ago + days)) };
+    });
+    const units = new Map(CATEGORIES.map((c) => [c.id, 0]));
+    const sellers = new Map();
+    for (const o of current) for (const l of o.items) {
+      const p = db.products.find((x) => x.id === l.product_id);
+      if (!p) continue;
+      units.set(p.category_id, units.get(p.category_id) + l.qty);
+      sellers.set(p.id, (sellers.get(p.id) || 0) + l.qty);
+    }
+    const best = [...sellers].sort((a, b) => b[1] - a[1])[0];
+    const by_status = {};
+    for (const o of db.orders) by_status[o.status] = (by_status[o.status] || 0) + 1;
+    return {
+      days, now: measure(current, 0), before: measure(previous, days), series, by_status,
+      customers: db.users.filter((u) => u.role === 'user').length,
+      categories: CATEGORIES.map((c) => ({ name: c.name, units: units.get(c.id) })),
+      best: best ? { ...view(db.products.find((p) => p.id === best[0])), units: best[1] } : null,
+      channels: Object.entries(CHANNELS).map(([key, name]) => ({ name, sales: total(current.filter((o) => o.channel === key)) })),
+      recent: db.orders.slice(-5).reverse(),
+      low_stock: db.products.filter((p) => p.active && p.stock <= 5).sort((a, b) => a.stock - b.stock),
+    };
+  }
   const setStatus = (db, o, status) => {
     if (status === 'cancelled') for (const l of o.items) { const p = db.products.find((x) => x.id === l.product_id); if (p) p.stock += l.qty; }
     o.status = status;
@@ -143,7 +229,7 @@ export function createBackend(storage) {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Invalid email.');
         if (db.users.some((u) => u.email === email)) fail('This email is already registered.');
         if (String(d.password || '').length < 8) fail('Password must be at least 8 characters.');
-        const user = { id: db.users.length + 1, name: text(d.name, 'Name', 2, 80), email, role: 'user', password: passwordHash };
+        const user = { id: db.users.length + 1, name: text(d.name, 'Name', 2, 80), email, role: 'user', password: passwordHash, joined_at: new Date().toISOString() };
         db.users.push(user); db.session = user.id;
         return done(publicUser(user));
       }
@@ -167,7 +253,7 @@ export function createBackend(storage) {
         const order = {
           code: `SR${1001 + db.orders.length}`, idem_key: d.idem_key, user_id: me.id, email: me.email, status: 'pending',
           customer_name: text(d.name, 'Name', 2, 80), phone, address: text(d.address, 'Address', 8, 250),
-          note: String(d.note ?? '').trim().slice(0, 300), payment_method: d.payment_method,
+          note: String(d.note ?? '').trim().slice(0, 300), payment_method: d.payment_method, channel: 'online',
           items: q.lines.map((l) => ({ product_id: l.id, name: l.name, image: l.image, price: l.price, qty: l.qty, line_total: l.line_total })),
           subtotal: q.subtotal, shipping_fee: q.shipping_fee, total: q.total, created_at: now, events: [{ status: 'pending', at: now }],
         };
@@ -186,17 +272,7 @@ export function createBackend(storage) {
         }
         return done(o);
       }
-      case 'admin.stats': {
-        needAdmin();
-        const sum = (keep) => db.orders.filter((o) => keep.includes(o.status)).reduce((n, o) => n + o.total, 0);
-        const by_status = {};
-        for (const o of db.orders) by_status[o.status] = (by_status[o.status] || 0) + 1;
-        return done({
-          revenue: sum(['delivered']), open_value: sum(['pending', 'confirmed', 'shipping']), orders: db.orders.length, by_status,
-          customers: db.users.filter((u) => u.role === 'user').length,
-          low_stock: db.products.filter((p) => p.active && p.stock <= 5).sort((a, b) => a.stock - b.stock),
-        });
-      }
+      case 'admin.stats': { needAdmin(); return done(stats(db, d.range === 'month' ? 30 : 7)); }
       case 'admin.products': needAdmin(); return done(search(db, d, true));
       case 'admin.orders': needAdmin(); return done(searchOrders(db, d, null));
       case 'admin.setStatus': {
@@ -226,7 +302,15 @@ export function createBackend(storage) {
         if (p) Object.assign(p, data); else db.products.push((p = { id: db.products.length + 1, ...data }));
         return done(view(p));
       }
-      case 'admin.users': needAdmin(); return done(paginate(db.users.map(publicUser), d, 10));
+      case 'admin.users': {
+        needAdmin();
+        const q = String(d.q || '').trim().toLowerCase();
+        const list = db.users.filter((u) => !q || `${u.name} ${u.email}`.toLowerCase().includes(q)).map((u) => {
+          const mine = db.orders.filter((o) => o.user_id === u.id && o.status !== 'cancelled');
+          return { ...publicUser(u), orders: mine.length, spent: mine.reduce((n, o) => n + o.total, 0), last_order: mine.at(-1)?.created_at || null };
+        }).sort((a, b) => (b.role === 'admin') - (a.role === 'admin') || b.spent - a.spent);
+        return done(paginate(list, d, 10));
+      }
       case 'admin.setRole': {
         needAdmin();
         if (+d.user_id === me.id) fail('You cannot change your own role.');
