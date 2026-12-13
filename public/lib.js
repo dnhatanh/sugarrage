@@ -1,4 +1,4 @@
-import { createBackend } from './mock-api.js';
+import { createBackend, KEY } from './mock-api.js';
 export const state = { user: null, categories: [], next: null };
 export const STATUS = { pending: 'Pending', confirmed: 'Confirmed', shipping: 'Shipping', delivered: 'Delivered', cancelled: 'Cancelled' };
 export const PAY = { cod: 'Cash on delivery', bank: 'Bank transfer' };
@@ -9,7 +9,7 @@ const storage = {
 };
 export const api = createBackend(storage);
 export function resetDemo() {
-  try { localStorage.removeItem('sr_demo_v1'); localStorage.removeItem('sr_cart'); } catch { /* nothing saved */ }
+  try { localStorage.removeItem(KEY); localStorage.removeItem('sr_cart_v2'); } catch { /* nothing saved */ }
   history.replaceState(null, '', '#/'); // no hashchange, so nothing re-saves the old data
   location.reload();
 }
@@ -39,12 +39,12 @@ export function toast(message) {
 let memory = { items: [], key: null };
 const load = () => {
   try {
-    const d = JSON.parse(localStorage.getItem('sr_cart'));
+    const d = JSON.parse(localStorage.getItem('sr_cart_v2'));
     if (Array.isArray(d?.items)) memory = { key: d.key, items: d.items.filter((i) => Number.isInteger(i.id) && i.qty >= 1 && i.qty <= 50) };
   } catch { /* storage is blocked */ }
   return memory;
 };
-const save = (d) => { memory = d; try { localStorage.setItem('sr_cart', JSON.stringify(d)); } catch { /* ignore */ } };
+const save = (d) => { memory = d; try { localStorage.setItem('sr_cart_v2', JSON.stringify(d)); } catch { /* ignore */ } };
 
 export const cart = {
   items: () => load().items,

@@ -12,12 +12,23 @@
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<div class="page">
-  <header class="nav" id="nav"></header>
-  <main id="view"><p class="loading">Baking…</p></main>
-  <div class="pearls" aria-hidden="true"></div>
-  <footer class="foot"><span class="script">Sugar Rage</span><span>Free delivery over $25 · Demo store, no real orders</span><button class="link" data-act="reset">Reset demo data</button></footer>
-</div>
+<header class="nav" id="nav"></header>
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Menu" inert>
+  <button class="close" data-act="close" aria-label="Close menu">×</button>
+  <nav id="drawer-links"></nav>
+</aside>
+<main id="view"><p class="loading">Baking…</p></main>
+<div class="pearls" aria-hidden="true"></div>
+<footer class="foot">
+  <div class="cols">
+    <div><span class="script">Sugar Rage</span><p>Free delivery over $25.</p></div>
+    <div><b>Company</b><button data-act="jump" data-to="rewards">Rewards</button><button data-act="jump" data-to="locations">Locations</button><button data-act="jump" data-to="faq">Support</button></div>
+    <div><b>Flavors</b><button data-act="jump" data-to="flavors">This week</button><a href="#/shop">Flavor list</a><a href="#/shop?category=frosted">Frosted</a></div>
+    <div><b>Get involved</b><button data-act="jump" data-to="catering">Catering</button><a href="#/register">Create account</a></div>
+  </div>
+  <div class="legal"><span>© 2026 Sugar Rage · Demo store, no real orders</span><button class="link" data-act="reset">Reset demo data</button></div>
+</footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="/app.js"></script>
 </body>

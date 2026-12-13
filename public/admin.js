@@ -2,7 +2,7 @@ import { api, html, raw, money, toCents, when, toast, state, STATUS, PAY } from 
 
 const NEXT = { pending: ['confirmed', 'cancelled'], confirmed: ['shipping', 'cancelled'], shipping: ['delivered', 'cancelled'] };
 const ACTION = { confirmed: 'Confirm', shipping: 'Ship', delivered: 'Mark delivered', cancelled: 'Cancel order' };
-const IMAGES = ['classic', 'sea-salt', 'oatmeal', 'double-choco', 'white-choco', 'choco-hazelnut', 'biscoff', 'red-velvet', 'matcha', 'strawberry', 'confetti', 'rage-box'].map((n) => `/img/${n}.svg`);
+const IMAGES = ['strawberry-shortcake', 'pink-sugar', 'sea-salt-chunk', 'candy-gem', 'vanilla-drizzle', 'vanilla-swirl', 'caramel-stripe', 'cookie-butter', 'cinnamon-roll', 'tiramisu', 'pb-jam', 'hazelnut-crunch'].map((n) => `/img/${n}.webp`);
 let products = [];
 
 const tabs = (current) => html`<div class="tabs">${[['', 'Overview'], ['orders', 'Orders'], ['products', 'Products'], ['users', 'Users']]

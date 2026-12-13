@@ -6,22 +6,39 @@ const view = document.querySelector('#view');
 let renderId = 0;
 
 export function renderNav() {
-  const here = location.hash.split('?')[0] || '#/';
-  const link = (href, label, cls = '') => html`<a href="${href}" class="${cls}" ${raw(here === href ? 'aria-current="page"' : '')}>${label}</a>`;
   const n = cart.count();
   const u = state.user;
   document.querySelector('#nav').innerHTML = html`
-    ${link('#/', 'Home')}${link('#/shop', 'Shop')}
-    ${u ? link('#/orders', 'My orders') : ''}${u?.role === 'admin' ? link('#/admin', 'Admin') : ''}
-    <span class="grow"></span>
-    ${u ? html`<span class="small">Hi, ${u.name}</span><button class="link" data-act="logout">Sign out</button>`
-        : html`${link('#/login', 'Sign in', 'small')}${link('#/register', 'Sign up', 'small')}`}
-    <a href="#/cart" class="cartlink">Cart${n ? html`<span class="badge">${n}</span>` : ''}</a>`;
+    <button class="menu-btn" data-act="menu" aria-expanded="false" aria-controls="drawer"><i></i><span>Menu</span></button>
+    <a href="#/" class="logo" aria-label="Sugar Rage home">sugar rage.</a>
+    <div class="nav-right"><a href="#/shop" class="btn maroon order-now">Order Now</a>
+      <a href="#/cart" class="cartlink">Cart${n ? html`<span class="badge">${n}</span>` : ''}</a></div>`;
+  document.querySelector('#drawer-links').innerHTML = html`
+    ${u ? html`<p>Hi, ${u.name}</p><button class="link" data-act="logout">Sign out</button>`
+        : html`<a href="#/login">Sign in</a><a href="#/register">Sign up</a>`}
+    <hr><a href="#/">Home</a><a href="#/shop">Order</a>
+    ${u ? html`<a href="#/orders">My orders</a>` : ''}${u?.role === 'admin' ? html`<a href="#/admin">Admin</a>` : ''}
+    ${[['flavors', "This week's flavors"], ['locations', 'Locations'], ['catering', 'Catering'], ['rewards', 'Rewards'], ['faq', 'FAQ']]
+      .map(([to, label]) => html`<button data-act="jump" data-to="${to}">${label}</button>`)}`;
 }
+
+function toggleMenu(open) {
+  document.body.classList.toggle('menu-open', open);
+  document.querySelector('#drawer').inert = !open;
+  document.querySelector('.menu-btn')?.setAttribute('aria-expanded', String(open));
+}
+
+const TONES = {
+  'strawberry-shortcake': '#f28c8c', 'pink-sugar': '#ffbacd', 'sea-salt-chunk': '#6b3d2a', 'candy-gem': '#2f8fbf',
+  'vanilla-drizzle': '#4e3832', 'vanilla-swirl': '#a9b8e8', 'caramel-stripe': '#d98a3d', 'cookie-butter': '#8a3b1c',
+  'cinnamon-roll': '#e3bd8b', tiramisu: '#a77b63', 'pb-jam': '#7a1f45', 'hazelnut-crunch': '#1f8f6b',
+};
+// colors come only from the fixed table above
+const tone = (p) => raw(`style="background:${Object.hasOwn(TONES, p.slug) ? TONES[p.slug] : '#6e1028'}"`);
 
 const card = (p) => html`
   <article class="card">
-    <a class="art" href="#/product/${p.slug}">
+    <a class="art" href="#/product/${p.slug}" ${tone(p)}>
       ${p.stock === 0 ? html`<span class="tag out">Sold out</span>` : p.stock <= 5 ? html`<span class="tag">${p.stock} left</span>` : ''}
       <img src="${p.image}" alt="${p.name}" loading="lazy"></a>
     <h3>${p.name}</h3><p>${p.description}</p><div class="price">${money(p.price)}</div>
@@ -32,19 +49,60 @@ const pager = (data, params, base) => data.pages < 2 ? '' : html`<nav class="pag
   ${Array.from({ length: data.pages }, (_, i) => i + 1).map((n) => n === data.page ? html`<span aria-current="page">${n}</span>`
     : html`<a href="${base}?${new URLSearchParams({ ...params, page: n })}">${n}</a>`)}</nav>`;
 
+const week = () => {
+  const d = new Date();
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const end = new Date(d);
+  end.setDate(d.getDate() + 6);
+  const f = (x) => x.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  return `Week of ${f(d)} – ${f(end)}`;
+};
+
+const FAQS = [
+  ['How much is delivery?', 'Delivery is $2.00 and free on orders of $25.00 or more.'],
+  ['Can I cancel an order?', 'Yes, while it is still pending. Open the order from My orders and choose Cancel.'],
+  ['How do I follow my order?', 'Each order shows its progress: pending, confirmed, shipping, delivered.'],
+  ['Is this a real shop?', 'No. Sugar Rage is a demo: no cookies are baked and no money is charged.'],
+];
+
+const slide = (cls, tag, title, text, images) => html`<article class="slide ${cls}">
+  <div><span class="pill">${tag}</span><h2>${title}</h2><p>${text}</p><a class="btn maroon" href="#/shop">Order now</a></div>
+  <div class="pics">${images.map((n) => html`<img src="/img/${n}.webp" alt="">`)}</div></article>`;
+
 async function home() {
-  const data = await api('products', { featured: true, per_page: 4 });
-  const word = [['s'], ['u'], ['G', 'l'], ['A', 'xl'], ['R', 'xl'], ['', 'gap'], ['r', 'l'], ['a'], ['g'], ['e.']];
+  const data = await api('products', { featured: true, per_page: 6 });
   return html`
-    <h1 class="wordmark" aria-label="Sugar Rage">${word.map(([c, k]) => html`<span class="${k || ''}">${c}</span>`)}</h1>
-    <section class="hero">
-      <div class="hero-copy"><h1>Worth the rage</h1><p>Chewy, gooey cookies baked fresh every day.</p><a class="btn maroon" href="#/shop">Shop now</a></div>
-      <div class="hero-art"><div class="plate"><img src="/img/biscoff.svg" alt="Biscoff cookie"></div><img class="bow" src="/img/bow.svg" alt=""></div>
+    <section class="carousel" aria-label="Promotions">
+      <div class="slides">
+        ${slide('yellow', 'New this week', 'Worth the rage', 'Chewy, gooey cookies baked fresh every day.', ['hazelnut-crunch'])}
+        ${slide('pink', 'Curated boxes', 'Share the sweet', 'Mix your favourites and make someone’s day.', ['strawberry-shortcake', 'tiramisu', 'pb-jam'])}
+        ${slide('wine', 'Delivery', 'Free over $25', 'Fill the box and we bring it to your door.', ['cinnamon-roll', 'candy-gem'])}
+      </div>
+      <div class="arrows"><button data-act="slide" data-dir="-1" aria-label="Previous">‹</button><button data-act="slide" data-dir="1" aria-label="Next">›</button></div>
     </section>
-    <div class="section-head"><h2>Featured</h2><a class="link" href="#/shop">View all</a></div>
-    <div class="grid">${data.items.map(card)}</div>
-    <div class="stripes"><div class="ribbon"><img src="/img/bow.svg" alt=""><div class="script">Menu</div>
-      ${state.categories.map((c) => html`<a href="#/shop?category=${c.slug}">${c.name}</a>`)}</div></div>`;
+
+    <section class="block center" id="flavors">
+      <span class="pill">${week()}</span><h1>This Week’s Flavors</h1><p>New and returning flavors drop each week. Try them before they’re gone!</p>
+      <div class="grid three">${data.items.map(card)}</div>
+      <a class="btn maroon big" href="#/shop">See the full lineup</a>
+    </section>
+
+    <section class="block feature">
+      <div class="collage"><img src="/img/caramel-stripe.webp" alt=""><img src="/img/vanilla-swirl.webp" alt=""><img src="/img/sea-salt-chunk.webp" alt=""><img src="/img/pink-sugar.webp" alt=""></div>
+      <div class="feature-copy"><span class="pill">Baked Fresh Daily</span><h2>From our oven, to your home.</h2><p>Nothing beats a warm box of cookies shared with the people you love.</p><a class="btn" href="#/shop">Order now</a></div>
+    </section>
+
+    <section class="block duo">
+      <article class="tile pink" id="catering"><h2>Sugar Rage Catering</h2><p>Birthdays, offices and weddings: build a big box for your whole crowd.</p><a class="btn maroon" href="#/shop">Order catering</a></article>
+      <article class="tile yellow" id="rewards"><h2>Sugar Rage Rewards</h2><p>Collect crumbs with every order and climb from Bronze to Pink. (Preview only.)</p><a class="btn maroon" href="${state.user ? '#/orders' : '#/register'}">${state.user ? 'See my orders' : 'Join now'}</a></article>
+    </section>
+
+    <section class="block stripes center" id="locations">
+      <div class="ribbon"><img src="/img/bow.svg" alt=""><div class="script">Find us</div>
+        <p><b>Downtown</b><br>12 Sweet Street · 9am–10pm</p><p><b>Riverside</b><br>48 River Road · 10am–9pm</p><p><b>Old Town</b><br>7 Baker Lane · 9am–8pm</p></div>
+    </section>
+
+    <section class="block faq" id="faq"><h2>FAQs</h2>${FAQS.map(([q, a]) => html`<details><summary>${q}</summary><p>${a}</p></details>`)}</section>`;
 }
 
 async function shop(_, q) {
@@ -69,7 +127,7 @@ async function shop(_, q) {
 async function product(slug) {
   const p = await api('product', { slug });
   return html`<div class="detail">
-    <div class="art"><img src="${p.image}" alt="${p.name}"></div>
+    <div class="art" ${tone(p)}><img src="${p.image}" alt="${p.name}"></div>
     <div><a class="link" href="#/shop?category=${p.category}">${p.category_name}</a><h1>${p.name}</h1><p>${p.description}</p>
       <div class="price">${money(p.price)}</div><p>${p.stock ? `${p.stock} in stock` : 'Out of stock'}</p>
       <button class="btn" data-act="add" data-id="${p.id}" data-stock="${p.stock}" ${raw(p.stock ? '' : 'disabled')}>Add to cart</button></div></div>`;
@@ -160,6 +218,7 @@ export async function render({ keepScroll = false } = {}) {
   const [name = '', arg] = (path || '').split('/');
   const id = ++renderId;
   renderNav();
+  toggleMenu(false);
   try {
     const out = await (Object.hasOwn(routes, name) ? routes[name] : home)(arg, new URLSearchParams(query));
     if (id !== renderId) return; // the user already moved on
@@ -169,16 +228,31 @@ export async function render({ keepScroll = false } = {}) {
     if (e.status === 401) { state.user = null; renderNav(); view.innerHTML = needLogin(location.hash); return; }
     view.innerHTML = html`<p class="error">${e.message}</p>`;
   }
-  if (!keepScroll) window.scrollTo(0, 0);
+  const target = state.jump && document.getElementById(state.jump);
+  state.jump = null;
+  if (target) target.scrollIntoView(); else if (!keepScroll) window.scrollTo(0, 0);
 }
 
 // ---------- events ----------
 document.addEventListener('click', async (e) => {
+  if (e.target.closest('#drawer a') || e.target.id === 'scrim') toggleMenu(false);
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled || el.tagName === 'SELECT') return;
   const { act, id, code } = el.dataset;
   try {
-    if (act === 'add') {
+    if (act === 'menu') {
+      toggleMenu(!document.body.classList.contains('menu-open'));
+    } else if (act === 'close') {
+      toggleMenu(false);
+    } else if (act === 'jump') {
+      toggleMenu(false);
+      const target = document.getElementById(el.dataset.to);
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+      else { state.jump = el.dataset.to; location.hash = '#/'; }
+    } else if (act === 'slide') {
+      const strip = document.querySelector('.slides');
+      strip.scrollBy({ left: +el.dataset.dir * strip.firstElementChild.offsetWidth, behavior: 'smooth' });
+    } else if (act === 'add') {
       const have = cart.qty(+id);
       if (have >= Math.min(+el.dataset.stock, 50)) return toast('That is all we have left.');
       cart.set(+id, have + 1); renderNav(); toast('Added to cart 🍪');
@@ -231,6 +305,7 @@ document.addEventListener('submit', async (e) => {
 });
 
 window.addEventListener('hashchange', () => render());
+window.addEventListener('keydown', (e) => e.key === 'Escape' && toggleMenu(false));
 
 try {
   [state.user, state.categories] = await Promise.all([api('me'), api('categories')]);

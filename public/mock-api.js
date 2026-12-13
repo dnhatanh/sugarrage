@@ -1,21 +1,22 @@
 // Fake backend for the demo: everything runs in the browser, nothing is sent to a server.
 // Money is stored in US cents.
-const KEY = 'sr_demo_v1';
-const CATEGORIES = [['classic', 'Classic'], ['chocolate', 'Chocolate'], ['stuffed', 'Stuffed'], ['special', 'Specials']]
+export const KEY = 'sr_demo_v2';
+const CATEGORIES = [['classic', 'Classic'], ['chocolate', 'Chocolate'], ['frosted', 'Frosted'], ['special', 'Specials']]
   .map(([slug, name], i) => ({ id: i + 1, slug, name }));
+// slug, name, description, category, price (cents), stock, featured
 const PRODUCTS = [
-  ['classic', 'Classic Choc Chip', 'Brown butter, muscovado sugar and dark chocolate chips', 1, 350, 40, true],
-  ['sea-salt', 'Brown Butter Sea Salt', 'Crisp edges, chewy center and a pinch of sea salt', 1, 375, 25, false],
-  ['oatmeal', 'Oatmeal Raisin', 'Cinnamon toasted oats and plump raisins', 1, 350, 18, false],
-  ['double-choco', 'Double Chocolate', 'Deep cocoa dough with two kinds of chips', 2, 425, 30, true],
-  ['white-choco', 'Midnight Snow', 'Dark cocoa dough studded with white chocolate', 2, 425, 22, false],
-  ['choco-hazelnut', 'Chocolate Hazelnut', 'Crunchy roasted hazelnuts in milk chocolate', 2, 475, 4, false],
-  ['biscoff', 'Biscoff Peanut Butter', 'Biscoff filling with a peanut butter drizzle', 3, 550, 20, true],
-  ['red-velvet', 'Red Velvet Cream Cheese', 'Soft red velvet with a cream cheese heart', 3, 525, 15, true],
-  ['matcha', 'Matcha White Choc', 'Fragrant matcha with melting white chocolate', 3, 525, 0, false],
-  ['strawberry', 'Strawberry Cheesecake', 'Cream cheese swirl with dried strawberries', 4, 550, 12, true],
-  ['confetti', 'Birthday Confetti', 'Rainbow sprinkles and sweet vanilla', 4, 400, 35, false],
-  ['rage-box', 'Rage Mega Cookie', 'A giant cookie with every topping, made for sharing', 4, 1295, 8, false],
+  ['strawberry-shortcake', 'Strawberry Shortcake', 'Crumbly butter cookie with strawberry frosting and a fresh slice', 3, 550, 20, true],
+  ['pink-sugar', 'Pink Sugar', 'Soft chilled sugar cookie under a smooth pink frosting', 1, 375, 40, false],
+  ['sea-salt-chunk', 'Sea Salt Chunk', 'Thick dough packed with chocolate chunks and flaky salt', 2, 425, 30, true],
+  ['candy-gem', 'Candy Gem', 'Buttery vanilla cookie dotted with candy-coated chocolate', 1, 350, 35, false],
+  ['vanilla-drizzle', 'Vanilla Cream Drizzle', 'A scoop of vanilla cream laced with milk chocolate', 2, 475, 4, false],
+  ['vanilla-swirl', 'Vanilla Party Swirl', 'Vanilla frosting swirl with snowy sprinkles', 3, 425, 0, false],
+  ['caramel-stripe', 'Caramel Cream Stripe', 'Brown sugar cookie, whipped cream and salted caramel', 3, 450, 18, true],
+  ['cookie-butter', 'Cookie Butter Skillet', 'Spiced cookie butter mousse, a biscuit and lots of drizzle', 4, 1295, 8, true],
+  ['cinnamon-roll', 'Cinnamon Roll', 'Cinnamon sugar swirls with vanilla glaze', 1, 400, 22, true],
+  ['tiramisu', 'Tiramisu', 'Cocoa cookie, mascarpone swirl and a dusting of cocoa', 3, 525, 15, true],
+  ['pb-jam', 'Peanut Butter & Jam', 'Peanut butter cream spiralled with raspberry jam', 4, 525, 12, false],
+  ['hazelnut-crunch', 'Hazelnut Crunch', 'Chocolate hazelnut spread with crisp wafer pieces', 2, 550, 28, false],
 ];
 const NEXT = { pending: ['confirmed', 'cancelled'], confirmed: ['shipping', 'cancelled'], shipping: ['delivered', 'cancelled'], delivered: [], cancelled: [] };
 const PATH = { pending: ['pending'], confirmed: ['pending', 'confirmed'], shipping: ['pending', 'confirmed', 'shipping'], delivered: ['pending', 'confirmed', 'shipping', 'delivered'], cancelled: ['pending', 'cancelled'] };
@@ -31,7 +32,7 @@ const hash = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest('
 
 async function seed() {
   const products = PRODUCTS.map(([slug, name, description, category_id, price, stock, featured], i) =>
-    ({ id: i + 1, slug, name, description, category_id, price, stock, featured, active: true, image: `/img/${slug}.svg` }));
+    ({ id: i + 1, slug, name, description, category_id, price, stock, featured, active: true, image: `/img/${slug}.webp` }));
   const people = [['Admin', DEMO_ACCOUNTS[1], 'admin'], ['Jane Baker', DEMO_ACCOUNTS[0], 'user'], ['Mike Carter', { email: 'mike@sugarrage.demo', password: 'user1234' }, 'user']];
   const users = [];
   for (const [name, account, role] of people) users.push({ id: users.length + 1, name, email: account.email, role, password: await hash(account.password) });
