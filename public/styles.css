@@ -1,5 +1,5 @@
 :root{--yellow:#f6d33c;--cream:#f2eee0;--maroon:#6e1028;--brown:#6b2a16;--pink:#f0d3d6;--blush:#fdeef0;--orange:#ee8420;--ink:#4a1c10;--muted:#7d5a50;
---display:'Fraunces',Lora,Georgia,serif;--bubble:'Baloo 2',Fraunces,Montserrat,sans-serif;--script:'Dancing Script','Lora',cursive;--body:'Be Vietnam Pro',Montserrat,system-ui,sans-serif}
+--display:'Fraunces',Lora,Georgia,serif;--bubble:'Modak','Baloo 2',Fraunces,Montserrat,sans-serif;--red:#ab2b1f;--butter:#f3dcba;--script:'Dancing Script','Lora',cursive;--body:'Poppins',Montserrat,system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:#fffdf9;color:var(--ink);font:15px/1.55 var(--body)}
 a{color:inherit;text-decoration:none}
@@ -137,3 +137,43 @@ details{border-bottom:1px solid #6b2a1633;padding:16px 0}summary{cursor:pointer;
  .line{grid-template-columns:60px 1fr}.line>:last-child{grid-column:2}.thumb{width:60px;height:60px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---- brand colours from the logo ---- */
+body{overflow-x:clip}
+.nav{background:var(--red)}
+.nav .menu-btn,.nav .cartlink,.nav .logo{color:var(--butter)}
+.nav .cartlink{box-shadow:inset 0 0 0 2px var(--butter)}
+.nav .btn.maroon{background:var(--butter);color:var(--red)}
+.logo{font:400 40px/1 var(--bubble);letter-spacing:-.03em}
+.foot{background:var(--red);color:var(--butter)}
+.cols .script{font:400 48px/1 var(--bubble);color:var(--butter)}
+.cols b,.legal .link{color:#ffe08a}
+/* ---- intro ---- */
+.intro{position:relative;margin:-24px calc(50% - 50vw) 0;min-height:calc(100svh - 68px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 16px 28px;background:var(--red);color:var(--butter);overflow:hidden;text-align:center}
+.brand-big{display:flex;justify-content:center;font:400 clamp(64px,min(12vw,18vh),150px)/.9 var(--bubble);color:var(--butter);margin:0;letter-spacing:-.045em;white-space:nowrap}
+.brand-big span{display:inline-block;animation:drop .7s cubic-bezier(.2,1.6,.4,1) both,wave 3.6s ease-in-out infinite;animation-delay:calc(var(--i) * 70ms),calc(1.2s + var(--i) * 130ms)}
+.brand-big .space{width:.2em}
+.intro-tag{margin:6px 0 0;font-size:clamp(14px,1.6vw,18px);animation:rise .8s .7s both}
+.stage{--x:0;--y:0;position:relative;width:min(100%,820px,max(380px,calc((100svh - 370px) * 1.35)));padding-top:min(7%,56px);margin-bottom:-28px;animation:pop 1s .35s cubic-bezier(.2,1.4,.4,1) both}
+.stage video{display:block;width:100%;aspect-ratio:9/7;transform:translate(calc(var(--x) * 26px),calc(var(--y) * 18px));transition:transform .3s ease-out;-webkit-mask-image:radial-gradient(50% 50% at 50% 48%,#000 72%,#0000 100%);mask-image:radial-gradient(50% 50% at 50% 48%,#000 72%,#0000 100%)}
+.arc{position:absolute;top:0;left:5%;width:90%;overflow:visible;z-index:1;pointer-events:none}
+.arc text{fill:var(--butter);font:600 54px var(--body);letter-spacing:-.01em}
+.spark{position:absolute;font-style:normal;color:#ffe08a;font-size:22px;animation:twinkle 2.4s ease-in-out infinite;pointer-events:none}
+.s1{left:8%;top:40%}.s2{right:10%;top:32%;font-size:32px;animation-delay:.5s}.s3{left:17%;top:74%;font-size:16px;animation-delay:1s}
+.s4{right:15%;top:76%;animation-delay:1.4s}.s5{left:2%;top:62%;font-size:28px;animation-delay:1.8s}.s6{right:3%;top:56%;font-size:14px;animation-delay:.9s}
+.intro-cta{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;animation:rise .8s 1s both}
+.btn.cream{background:var(--butter);color:var(--red)}
+.btn.outline{background:none;color:var(--butter);box-shadow:inset 0 0 0 2px var(--butter)}
+.video-toggle{position:absolute;right:16px;bottom:16px;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--butter);background:none;color:var(--butter);font-size:11px;cursor:pointer}
+.marquee{margin:0 calc(50% - 50vw) 40px;background:#ffe08a;color:var(--red);overflow:hidden;white-space:nowrap;padding:10px 0;font:700 15px var(--body);text-transform:uppercase}
+.marquee div{display:inline-flex;animation:slide 30s linear infinite}
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .7s,transform .7s cubic-bezier(.2,.8,.3,1)}
+.reveal.in{opacity:1;transform:none}
+@keyframes drop{from{opacity:0;transform:translateY(-70px) rotate(-18deg) scale(.4)}to{opacity:1;transform:none}}
+@keyframes wave{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -7px;rotate:3deg}}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes twinkle{0%,100%{opacity:.15;scale:.6;rotate:0deg}50%{opacity:1;scale:1.2;rotate:45deg}}
+@keyframes slide{to{transform:translateX(-50%)}}
+@media(max-width:760px){.logo{font-size:32px}.arc text{font-size:62px}.intro{justify-content:flex-start;padding-top:36px}.stage{width:112%;margin-block:18px 4px}}
+@media(prefers-reduced-motion:reduce){.intro *,.marquee div{animation:none!important}}

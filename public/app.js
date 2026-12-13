@@ -10,7 +10,7 @@ export function renderNav() {
   const u = state.user;
   document.querySelector('#nav').innerHTML = html`
     <button class="menu-btn" data-act="menu" aria-expanded="false" aria-controls="drawer"><i></i><span>Menu</span></button>
-    <a href="#/" class="logo" aria-label="Sugar Rage home">sugar rage.</a>
+    <a href="#/" class="logo" aria-label="Sugar Rage home">sugar rage</a>
     <div class="nav-right"><a href="#/shop" class="btn maroon order-now">Order Now</a>
       <a href="#/cart" class="cartlink">Cart${n ? html`<span class="badge">${n}</span>` : ''}</a></div>`;
   document.querySelector('#drawer-links').innerHTML = html`
@@ -58,6 +58,45 @@ const week = () => {
   return `Week of ${f(d)} – ${f(end)}`;
 };
 
+const logoLetters = () => [...'sugar rage'].map((c, i) => c === ' ' ? html`<span class="space"></span>` : html`<span style="--i:${i}" aria-hidden="true">${c}</span>`);
+
+const intro = () => html`
+  <section class="intro">
+    <h1 class="brand-big" aria-label="Sugar Rage">${logoLetters()}</h1>
+    <p class="intro-tag">Warm, gooey cookies you will rage for.</p>
+    <div class="stage">
+      <svg class="arc" viewBox="0 0 800 200" aria-hidden="true"><path id="arc-path" d="M50 196 Q400 -36 750 196" fill="none"/>
+        <text><textPath href="#arc-path" startOffset="50%" text-anchor="middle">Sea Salt Chunk Cookie</textPath></text></svg>
+      <video class="spin" autoplay muted loop playsinline preload="auto" poster="/video/hero-poster.jpg" aria-label="A sea salt chunk cookie spinning">
+        <source src="/video/hero.webm" type="video/webm"><source src="/video/hero.mp4" type="video/mp4"></video>
+      ${[1, 2, 3, 4, 5, 6].map((n) => html`<i class="spark s${n}" aria-hidden="true">✦</i>`)}
+    </div>
+    <div class="intro-cta"><a class="btn cream" href="#/shop">Order now</a><button class="btn outline" data-act="jump" data-to="flavors">This week’s flavors</button></div>
+    <button class="video-toggle" data-act="video" aria-label="Pause video">❚❚</button>
+  </section>
+  <div class="marquee" aria-hidden="true"><div>${Array(8).fill(html`<span>Baked fresh daily ✦ Free delivery over $25 ✦ Worth the rage ✦&nbsp;</span>`)}</div></div>`;
+
+// start the hero video and reveal sections on scroll
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+let observer;
+function enhance() {
+  const video = view.querySelector('video.spin');
+  if (video) {
+    video.muted = true; // required for autoplay
+    if (calm.matches) { video.autoplay = false; video.pause(); setToggle(true); } else video.play().catch(() => setToggle(true));
+  }
+  observer?.disconnect();
+  if (calm.matches || !('IntersectionObserver' in window)) return;
+  observer = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('in'); observer.unobserve(e.target); }
+  }), { threshold: 0.08 });
+  view.querySelectorAll('.block, .carousel').forEach((el) => { el.classList.add('reveal'); observer.observe(el); });
+}
+function setToggle(paused) {
+  const b = view.querySelector('.video-toggle');
+  if (b) { b.textContent = paused ? '▶' : '❚❚'; b.setAttribute('aria-label', paused ? 'Play video' : 'Pause video'); }
+}
+
 const FAQS = [
   ['How much is delivery?', 'Delivery is $2.00 and free on orders of $25.00 or more.'],
   ['Can I cancel an order?', 'Yes, while it is still pending. Open the order from My orders and choose Cancel.'],
@@ -72,6 +111,7 @@ const slide = (cls, tag, title, text, images) => html`<article class="slide ${cl
 async function home() {
   const data = await api('products', { featured: true, per_page: 6 });
   return html`
+    ${intro()}
     <section class="carousel" aria-label="Promotions">
       <div class="slides">
         ${slide('yellow', 'New this week', 'Worth the rage', 'Chewy, gooey cookies baked fresh every day.', ['hazelnut-crunch'])}
@@ -223,6 +263,7 @@ export async function render({ keepScroll = false } = {}) {
     const out = await (Object.hasOwn(routes, name) ? routes[name] : home)(arg, new URLSearchParams(query));
     if (id !== renderId) return; // the user already moved on
     view.innerHTML = out;
+    enhance();
   } catch (e) {
     if (id !== renderId) return;
     if (e.status === 401) { state.user = null; renderNav(); view.innerHTML = needLogin(location.hash); return; }
@@ -249,6 +290,10 @@ document.addEventListener('click', async (e) => {
       const target = document.getElementById(el.dataset.to);
       if (target) target.scrollIntoView({ behavior: 'smooth' });
       else { state.jump = el.dataset.to; location.hash = '#/'; }
+    } else if (act === 'video') {
+      const video = view.querySelector('video.spin');
+      if (video.paused) video.play(); else video.pause();
+      setToggle(video.paused);
     } else if (act === 'slide') {
       const strip = document.querySelector('.slides');
       strip.scrollBy({ left: +el.dataset.dir * strip.firstElementChild.offsetWidth, behavior: 'smooth' });
@@ -305,6 +350,13 @@ document.addEventListener('submit', async (e) => {
 });
 
 window.addEventListener('hashchange', () => render());
+// the cookie drifts with the mouse pointer
+window.addEventListener('pointermove', (e) => {
+  const stage = e.pointerType === 'mouse' && !calm.matches && view.querySelector('.stage');
+  if (!stage) return;
+  stage.style.setProperty('--x', (e.clientX / window.innerWidth - 0.5).toFixed(3));
+  stage.style.setProperty('--y', (e.clientY / window.innerHeight - 0.5).toFixed(3));
+});
 window.addEventListener('keydown', (e) => e.key === 'Escape' && toggleMenu(false));
 
 try {
