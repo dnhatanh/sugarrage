@@ -9,7 +9,7 @@ const storage = {
 };
 export const api = createBackend(storage);
 export function resetDemo() {
-  try { localStorage.removeItem(KEY); localStorage.removeItem('sr_cart_v2'); } catch { /* nothing saved */ }
+  try { localStorage.removeItem(KEY); localStorage.removeItem('sr_cart_v3'); } catch { /* nothing saved */ }
   history.replaceState(null, '', '#/'); // no hashchange, so nothing re-saves the old data
   location.reload();
 }
@@ -39,12 +39,12 @@ export function toast(message) {
 let memory = { items: [], key: null };
 const load = () => {
   try {
-    const d = JSON.parse(localStorage.getItem('sr_cart_v2'));
+    const d = JSON.parse(localStorage.getItem('sr_cart_v3'));
     if (Array.isArray(d?.items)) memory = { key: d.key, items: d.items.filter((i) => Number.isInteger(i.id) && i.qty >= 1 && i.qty <= 50) };
   } catch { /* storage is blocked */ }
   return memory;
 };
-const save = (d) => { memory = d; try { localStorage.setItem('sr_cart_v2', JSON.stringify(d)); } catch { /* ignore */ } };
+const save = (d) => { memory = d; try { localStorage.setItem('sr_cart_v3', JSON.stringify(d)); } catch { /* ignore */ } };
 
 export const cart = {
   items: () => load().items,

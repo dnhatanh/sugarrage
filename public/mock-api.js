@@ -1,6 +1,6 @@
 // Fake backend for the demo: everything runs in the browser, nothing is sent to a server.
 // Money is stored in US cents.
-export const KEY = 'sr_demo_v2';
+export const KEY = 'sr_demo_v3';
 const CATEGORIES = [['classic', 'Classic'], ['chocolate', 'Chocolate'], ['frosted', 'Frosted'], ['special', 'Specials']]
   .map(([slug, name], i) => ({ id: i + 1, slug, name }));
 // slug, name, description, category, price (cents), stock, featured
@@ -12,10 +12,9 @@ const PRODUCTS = [
   ['vanilla-drizzle', 'Vanilla Cream Drizzle', 'A scoop of vanilla cream laced with milk chocolate', 2, 475, 4, false],
   ['vanilla-swirl', 'Vanilla Party Swirl', 'Vanilla frosting swirl with snowy sprinkles', 3, 425, 0, false],
   ['caramel-stripe', 'Caramel Cream Stripe', 'Brown sugar cookie, whipped cream and salted caramel', 3, 450, 18, true],
-  ['cookie-butter', 'Cookie Butter Skillet', 'Spiced cookie butter mousse, a biscuit and lots of drizzle', 4, 1295, 8, true],
   ['cinnamon-roll', 'Cinnamon Roll', 'Cinnamon sugar swirls with vanilla glaze', 1, 400, 22, true],
   ['tiramisu', 'Tiramisu', 'Cocoa cookie, mascarpone swirl and a dusting of cocoa', 3, 525, 15, true],
-  ['pb-jam', 'Peanut Butter & Jam', 'Peanut butter cream spiralled with raspberry jam', 4, 525, 12, false],
+  ['pb-jam', 'Peanut Butter & Jam', 'Peanut butter cream spiralled with raspberry jam', 4, 525, 12, true],
   ['hazelnut-crunch', 'Hazelnut Crunch', 'Chocolate hazelnut spread with crisp wafer pieces', 2, 550, 28, false],
 ];
 const NEXT = { pending: ['confirmed', 'cancelled'], confirmed: ['shipping', 'cancelled'], shipping: ['delivered', 'cancelled'], delivered: [], cancelled: [] };
@@ -40,7 +39,7 @@ async function seed() {
   const statuses = ['delivered', 'delivered', 'cancelled', 'delivered', 'delivered', 'delivered', 'shipping', 'delivered', 'confirmed', 'pending', 'pending'];
   const orders = statuses.map((status, i) => {
     const user = users[i % 5 === 3 ? 2 : 1];
-    const items = [products[i % 12], products[(i + 5) % 12]].map((p, j) => ({ product_id: p.id, name: p.name, image: p.image, price: p.price, qty: 1 + ((i + j) % 3) }));
+    const items = [products[i % products.length], products[(i + 5) % products.length]].map((p, j) => ({ product_id: p.id, name: p.name, image: p.image, price: p.price, qty: 1 + ((i + j) % 3) }));
     items.forEach((l) => (l.line_total = l.price * l.qty));
     const subtotal = items.reduce((n, l) => n + l.line_total, 0);
     const at = Date.now() - (statuses.length - i) * 86400000;

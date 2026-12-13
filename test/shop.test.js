@@ -25,11 +25,11 @@ test('roles', async () => {
 test('filter, sort, paginate', async () => {
   const api = make();
   assert.equal((await api('products')).pages, 2);
-  assert.equal((await api('products', { page: 2 })).items.length, 4);
+  assert.equal((await api('products', { page: 2 })).items.length, 3);
   assert.equal((await api('products', { category: 'frosted' })).total, 4);
   assert.equal((await api('products', { q: 'TIRAMISU' })).total, 1);
   assert.ok((await api('products', { min: 350, max: 400 })).items.every((p) => p.price >= 350 && p.price <= 400));
-  assert.equal((await api('products', { sort: 'price_desc' })).items[0].slug, 'cookie-butter');
+  assert.equal((await api('products', { sort: 'price_desc' })).items[0].price, 550);
 });
 
 test('totals, stock and duplicate checkout', async () => {
